@@ -20,25 +20,51 @@ Follow these steps deterministically:
    * ID (e.g. P0-006)
    * Priority tier (P0 / P1 / P2 / P3)
    * Category / section header it lives under (nearest preceding H2 or H3)
-   * `**File:**` reference line (e.g. `src/main/resources/bootstrap.yml:L8`),
-     including `path:L8-L12` and `path:8-12` forms
-   * The exact code snippet shown under the `**File:**` block
+   * `**File:**` reference line (the primary citation, e.g.
+     `src/main/resources/bootstrap.yml:L8`), including `path:L8-L12` and
+     `path:8-12` forms
+   * The exact code snippet shown under the `**File:**` block (the evidence
+     snippet)
+   * Every additional `path:Lx-Ly` citation appearing anywhere else in the
+     finding, including inside the `**Notes:**` and `**Fix:**` blocks (the
+     secondary citations); record which block each came from
    * The `**Recommended Fix:**` body
+   * The `**Fix:**` remediation code block, and the file it edits when that is
+     evident from the snippet
    * The `**Notes:**` block, which often self-declares repeats with phrases like
      "same underlying condition as", "repeat of", "consolidation of",
-     "fix once, both close", or "restated under the ... lens", and dependency
-     phrases like "prerequisite", "corresponding ... change", "requires the
-     ... refactor", or "variant of"
-2. Cluster findings that share any of these signals:
-   * Identical file path and overlapping line range
+     "fix once, both close", or "restated under the ... lens", generic
+     cross-reference phrases like "cross-reference" or "the ... consumer of",
+     and dependency phrases like "prerequisite", "corresponding ... change",
+     "requires the ... refactor", or "variant of"
+2. Cluster findings that share any of these signals. Clustering only marks
+   findings as worth comparing; it never by itself confirms a duplicate
+   (Step 3 does that).
+   * Identical primary file path and overlapping line range
    * Identical or near-identical evidence code snippet
-   * Notes explicitly cross-reference another finding ID as the same condition
+   * Identical or near-identical `**Fix:**` remediation code, especially when
+     the fix edits the same file another finding cites as its primary evidence
+   * A secondary citation (from the `**Notes:**` or `**Fix:**` block) whose file
+     and line range overlap another finding's primary citation
+   * Notes cross-reference another finding ID, whether as the same condition or
+     through a generic "cross-reference" pointer; treat a mutual cross-reference
+     between two findings in the same category with the same remediation as a
+     strong signal
    * Same category, same named resource or code element, and the same
      remediation contract in `**Recommended Fix:**`
-3. Verify every cluster with the same file and overlapping lines or with
-   identical or near-identical evidence code. Form transitive clusters when A
-   matches B and B matches C. Treat each unmatched finding as a singleton
-   cluster so the metrics remain complete.
+3. Verify every cluster before calling it a duplicate. A verified duplicate
+   requires one of:
+   * The same primary file with overlapping lines
+   * Identical or near-identical evidence code
+   * Identical or near-identical `**Fix:**` remediation code plus an overlapping
+     cited location in any field and the same issue type
+   A secondary-citation overlap alone (a shared file:line that appears only in a
+   `**Notes:**` or `**Fix:**` block) never confirms a duplicate: two findings can
+   cite the same line for unrelated issues. When that overlap is the only signal,
+   route the pair to the consolidation candidates in Step 4 rather than to a
+   verified cluster. Form transitive clusters when A matches B and B matches C.
+   Treat each unmatched finding as a singleton cluster so the metrics remain
+   complete.
 4. Separately identify consolidation candidates that are not verified
    duplicates. A candidate must have the same remediation contract and either:
    * Evidence from non-overlapping locations in the same enclosing call chain,
@@ -74,8 +100,15 @@ Follow these steps deterministically:
 
 * Do not invent clusters. Every grouping must be justified by a signal in
   Step 2 and verified as required by Step 3.
+* Do not assume findings are duplicates because they look related, sit in the
+  same category, or cross-reference each other. Verify every finding against the
+  Step 3 evidence tests before reporting it as a duplicate.
 * Do not collapse findings that share only a category but differ in evidence
   or remediation.
+* Do not confirm a duplicate from a shared file:line that appears only in a
+  `**Notes:**` or `**Fix:**` block. Such an overlap is a clustering signal that
+  triggers review, not verification; require matching evidence code or matching
+  `**Fix:**` remediation with the same issue type before verifying.
 * Do not consolidate findings merely because they occur in the same file.
   Verify that they describe the same issue type and that one remediation
   pattern applies to every cited instance.
